@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASCII Rotating Cube</title>
+<style>
+  body {
+    margin: 0;
+    background: black;
+    color: white;
+    font-family: monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+  }
+  pre {
+    line-height: 6px;
+    font-size: 10px;
+  }
+  #settings {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(50,50,50,0.8);
+    color: white;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-family: sans-serif;
+    z-index: 10;
+  }
+  select {
+    background: rgba(0,0,0,0.8);
+    color: white;
+    border: none;
+    padding: 2px 5px;
+    border-radius: 3px;
+  }
+</style>
+</head>
+<body>
+<pre id="screen"></pre>
+
+<div id="settings">
+  <label for="theme">Theme:</label>
+  <select id="theme">
+    <option value="white-black">White on Black</option>
+    <option value="black-white">Black on White</option>
+    <option value="lime-black">Lime on Black</option>
+    <option value="lime-white">Lime on White</option>
+    <option value="cyan-black">Cyan on Black</option>
+    <option value="cyan-white">Cyan on White</option>
+  </select>
+</div>
+
+<script>
+const width = 160;
+const height = 44;
+const screen = document.getElementById('screen');
+const themeSelect = document.getElementById('theme');
+
+let A = 0, B = 0, C = 0;
+
+const distanceFromCam = 100;
+const K1 = 40;
+const incrementSpeed = 0.6;
+
+let buffer = new Array(width * height).fill(' ');
+let zBuffer = new Array(width * height).fill(0);
+
+function calculateX(i,j,k) {
+  return j*Math.sin(A)*Math.sin(B)*Math.cos(C)-k*Math.cos(A)*Math.sin(B)*Math.cos(C)+
+         j*Math.cos(A)*Math.sin(C)+k*Math.sin(A)*Math.sin(C)+i*Math.cos(B)*Math.cos(C);
+}
+
+function calculateY(i,j,k) {
+  return j*Math.cos(A)*Math.cos(C)+k*Math.sin(A)*Math.cos(C)-
+         j*Math.sin(A)*Math.sin(B)*Math.sin(C)+k*Math.cos(A)*Math.sin(B)*Math.sin(C)-
+         i*Math.cos(B)*Math.sin(C);
+}
+
+function calculateZ(i,j,k) {
+  return k*Math.cos(A)*Math.cos(B)-j*Math.sin(A)*Math.cos(B)+i*Math.sin(B);
+}
+
+function drawSurface(cubeX, cubeY, cubeZ, ch) {
+  const x = calculateX(cubeX, cubeY, cubeZ);
+  const y = calculateY(cubeX, cubeY, cubeZ);
+  const z = calculateZ(cubeX, cubeY, cubeZ) + distanceFromCam;
+  const ooz = 1 / z;
+  const xp = Math.floor(width/2 + K1 * ooz * x * 2);
+  const yp = Math.floor(height/2 + K1 * ooz * y);
+  const idx = xp + yp * width;
+  if(idx >= 0 && idx < width*height){
+    if(ooz > zBuffer[idx]){
+      zBuffer[idx] = ooz;
+      buffer[idx] = ch;
+    }
+  }
+}
+
+function renderCube(cubeWidth){
+  for(let cubeX = -cubeWidth; cubeX < cubeWidth; cubeX += incrementSpeed){
+    for(let cubeY = -cubeWidth; cubeY < cubeWidth; cubeY += incrementSpeed){
+      drawSurface(cubeX, cubeY, -cubeWidth, '@');
+      drawSurface(cubeWidth, cubeY, cubeX, '$');
+      drawSurface(-cubeWidth, cubeY, -cubeX, '~');
+      drawSurface(-cubeX, cubeY, cubeWidth, '#');
+      drawSurface(cubeX, -cubeWidth, -cubeY, ';');
+      drawSurface(cubeX, cubeWidth, cubeY, '+');
+    }
+  }
+}
+
+function drawFrame(){
+  buffer.fill(' ');
+  zBuffer.fill(0);
+
+  renderCube(20); // single cube
+
+  let output = '';
+  for(let k=0; k<width*height; k++){
+    output += (k % width ? buffer[k] : '\n');
+  }
+  screen.textContent = output;
+
+  A += 0.05;
+  B += 0.05;
+  C += 0.01;
+
+  requestAnimationFrame(drawFrame);
+}
+
+// theme change logic
+themeSelect.addEventListener('change', () => {
+  const val = themeSelect.value;
+  switch(val){
+    case 'white-black':
+      document.body.style.background = 'black';
+      document.body.style.color = 'white';
+      break;
+    case 'black-white':
+      document.body.style.background = 'white';
+      document.body.style.color = 'black';
+      break;
+    case 'lime-black':
+      document.body.style.background = 'black';
+      document.body.style.color = 'lime';
+      break;
+    case 'lime-white':
+      document.body.style.background = 'white';
+      document.body.style.color = 'lime';
+      break;
+    case 'cyan-black':
+      document.body.style.background = 'black';
+      document.body.style.color = 'cyan';
+      break;
+    case 'cyan-white':
+      document.body.style.background = 'white';
+      document.body.style.color = 'cyan';
+      break;
+  }
+});
+
+drawFrame();
+</script>
+</body>
+</html>
